@@ -109,6 +109,13 @@ class JEPA(nn.Module):
 
         return info
 
+    def export_encoder(self) -> dict:
+        """Return encoder + projector state dict for Phase 2 export."""
+        return {
+            "encoder": self.encoder.state_dict(),
+            "projector": self.projector.state_dict(),
+        }
+
     def criterion(self, info_dict: dict):
         """Compute the cost between predicted embeddings and goal embeddings."""
         pred_emb = info_dict["predicted_emb"]  # (B,S, T-1, dim)

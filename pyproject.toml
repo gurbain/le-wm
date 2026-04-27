@@ -1,0 +1,46 @@
+[project]
+name = "le-wm"
+version = "0.1.0"
+description = "LeWorldModel — JEPA world model with LeRobot pre-training pipeline"
+# Jetson Orin (sm_87) has no Python 3.12 torch wheels upstream — NVIDIA ships
+# cp310 only for JetPack 6. We pin to 3.10 + lerobot 0.4.x so we can train
+# against the Orin GPU. lerobot 0.4.4 supports 3.10 and pins torch<2.11.
+requires-python = ">=3.10,<3.11"
+
+dependencies = [
+    # torch 2.8 is the last Jetson JP6/cu126 wheel without libcudss.so.0 as a
+    # hard runtime dep — 2.9+ pull in a cuDSS / cuBLAS version combo that the
+    # system CUDA 12.6 can't satisfy. Pin to avoid re-hitting that trap.
+    "torch==2.8.0",
+    "torchvision==0.23.0",
+    "einops>=0.7",
+    "transformers>=4.40",
+    "huggingface-hub>=0.23",
+    "ipykernel",
+    "jupyter",
+    "ipywidgets",
+    "matplotlib",
+    "torchinfo>=1.8",
+]
+
+[project.optional-dependencies]
+wandb = ["wandb>=0.16"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["jepa", "module", "utils", "export_backbone"]
+
+# NVIDIA-built Jetson wheels (sm_87 kernels for Orin). cp310 only.
+# Mirror of jetson-ai-lab.io; the PyTorch wheels are the same binaries NVIDIA
+# links from Jetson Zoo / the pytorch-for-jetson forum thread.
+#[[tool.uv.index]]
+#name = "jetson-ai-lab-jp6-cu126"
+#url = "https://pypi.jetson-ai-lab.io/jp6/cu126"
+#explicit = true
+
+#[tool.uv.sources]
+#torch = [{ index = "jetson-ai-lab-jp6-cu126" }]
+#torchvision = [{ index = "jetson-ai-lab-jp6-cu126" }]
