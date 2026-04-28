@@ -21,7 +21,6 @@ import argparse
 import json
 from pathlib import Path
 
-import _boot  # noqa: F401  -- silences NumPy 1.x/2.x banner before torch
 import torch
 from huggingface_hub import hf_hub_download
 
@@ -43,9 +42,18 @@ def parse_args() -> argparse.Namespace:
     g.add_argument("--repo_id", help="HuggingFace repo_id (overrides --env).")
     p.add_argument("--revision", default=None,
                    help="HuggingFace revision (commit/tag/branch). Default: main.")
-    p.add_argument("--out_dir", type=Path, default=Path("./backbones"),
-                   help="Where to write the exported artefacts.")
+    p.add_argument("--out_dir", type=Path, default=None,
+                   help="Where to write the exported artefacts. "
+                        "Defaults to ./backbones/<env> for --env, "
+                        "or ./backbones/<repo_basename> for --repo_id.")
     return p.parse_args()
+
+
+def resolve_out_dir(args: argparse.Namespace, repo_id: str) -> Path:
+    if args.out_dir is not None:
+        return args.out_dir
+    leaf = args.env if args.env else repo_id.split("/")[-1]
+    return Path("./backbones") / leaf
 
 
 def split_by_module(state_dict: dict[str, torch.Tensor]) -> dict[str, dict]:
@@ -95,7 +103,7 @@ def main():
     encoder_cfg = full_config.get("encoder", {})
     projector_cfg = full_config.get("projector", {})
 
-    out_dir: Path = args.out_dir
+    out_dir = resolve_out_dir(args, repo_id)
     out_dir.mkdir(parents=True, exist_ok=True)
     backbone_path = out_dir / "encoder_backbone.pt"
     config_out = out_dir / "encoder_backbone_config.json"
